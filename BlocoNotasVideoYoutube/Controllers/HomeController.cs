@@ -57,4 +57,22 @@ public class HomeController : Controller
         var nota = _context.Notas.FirstOrDefault(n => n.Id == id);
         return Json(new { conteudo = nota?.Conteudo });
     }
+
+    [HttpDelete]
+    public JsonResult DeletarNota(int? id)
+    {
+        var nota = _context.Notas.Find(id);
+        if (id.HasValue)
+        {
+            nota = _context.Notas.Find(id.Value);
+            if (nota == null)
+            {
+                return Json(new { sucesso = false, mensagem = "Nota não encontrada." });
+            }
+            _context.Notas.Remove(nota);
+            _context.SaveChanges();
+        }
+       
+        return Json(new { sucesso = true, mensagem = "Nota deletada." });
+    }
 }

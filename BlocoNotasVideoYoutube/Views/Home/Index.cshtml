@@ -13,6 +13,8 @@
         <div id="editor" style="height:200px; margin-bottom: 10px"></div>
 
         <button id="btnSalvar" class="btn btn-primary mb-4">Salvar</button>
+        <button id="btnNotaNova" class="btn btn-success mb-4">Criar</button>
+        <button id="btnDelete" class="btn btn-danger mb-4">Deletar</button>
 
         <hr />
 
@@ -72,6 +74,10 @@
 
     let notaIdAtual = null;
 
+    function limparHTML(texto) {
+        return texto.replace(/<[^>]*>?/gm, '');
+    }
+
     $('#btnSalvar').on('click', function () {
         let conteudo = quill.root.innerHTML;
 
@@ -86,11 +92,13 @@
                 return;
             }
 
+            let resumoLimpo = limparHTML(res.resumo);
+
             if (notaIdAtual) {
                 // Atualiza a nota existente
                 let card = $(`#nota-${notaIdAtual}`);
                 if (card.length) {
-                    card.find('.card-text').html(res.resumo);
+                    card.find('.card-text').text(resumoLimpo);
                 }
             } else {
                 // Adiciona nova nota
@@ -98,7 +106,7 @@
                     <div class="col-md-3 col-sm-6">
                         <div class="card shadow-sm bloco" id="nota-${res.id}" onclick="carregarNota(${res.id})">
                             <div class="card-body p-2">
-                                <p class="card-text small">${res.resumo}</p>
+                                <p class="card-text small">${resumoLimpo}</p>
                             </div>
                         </div>
                     </div>
@@ -115,7 +123,47 @@
         $.get('Home/ObterNota', { id: id }, function (res) {
             quill.root.innerHTML = res.conteudo;
             notaIdAtual = id;
-            // alert('Nota carregada com sucesso!');
         });
     }
+
+    $('#btnNotaNova').on('click', function () {
+        quill.root.innerHTML = '';
+        notaIdAtual = null;
+    });
+
+    $('#btnDelete').on('click', function () {
+        if (!notaIdAtual) {
+            alert('Selecione uma nota para deletar primeiro.');
+            return;
+        }
+
+        if (!confirm('Tem certeza que deseja deletar esta nota?')) {
+            return;
+        }
+
+        $.ajax({
+            url: 'Home/DeletarNota/' + notaIdAtual,
+            type: 'DELETE',
+            success: function (res) {
+                if (!res.sucesso) {
+                    alert(res.mensagem);
+                    return;
+                }
+
+                const card = $(`#nota-${notaIdAtual}`).closest('.col-md-3');
+                card.fadeOut(200, function () {
+                    $(this).remove();
+                });
+
+                alert(res.mensagem);
+                quill.root.innerHTML = '';
+                notaIdAtual = null;
+            },
+            error: function (xhr, status, error) {
+                console.error('Erro ao deletar nota:', error);
+                alert('Ocorreu um erro ao tentar deletar a nota.');
+            }
+        });
+    });
 </script>
+
